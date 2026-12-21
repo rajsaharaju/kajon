@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="alternate icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <title>KajOn Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -40,9 +44,15 @@ th{color:var(--mute);font-weight:600}
 .tw{overflow-x:auto}
 .stat{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px}.stat b{color:var(--gold);font-size:22px;display:block}
 .hide{display:none}
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate form{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:28px;width:100%;max-width:380px;display:grid;gap:14px}
+.gate h2{margin:0;font-size:22px}.gate p{color:var(--mute);font-size:15px;margin:0}
+.gate .er{color:var(--bad);font-weight:600;min-height:24px;font-size:15px}
+body.locked header,body.locked main{display:none}
 </style>
 </head>
-<body>
+<body class="locked">
+<div class="gate" id="gate"><form id="gf"><div class="logo"><i></i>KajOn Admin</div><h2>পাসওয়ার্ড দিন</h2><p>এই পেজ শুধু KajOn-এর মালিকের জন্য।</p><input id="gp" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" required><div class="er" id="ge"></div><button class="btn" type="submit">ঢুকুন</button></form></div>
 <header>
   <div class="in">
     <div class="logo"><i></i>KajOn Admin</div>
@@ -169,7 +179,23 @@ $('#bPub').onclick=async()=>{
     toast('Publish হয়েছে। ১-২ মিনিটে সাইটে দেখা যাবে।');
   }catch(e){toast('Publish হয়নি: '+e.message,1)}
 };
-init();
+/* ---- পাসওয়ার্ড গেট ---- */
+const SALT='kajon-admin-v1:',HASH='38095f180a98ca92977051042bf26f419db39e03762c05f1e1574d7e0562c453';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SALT+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function unlock(){document.body.classList.remove('locked');$('#gate').remove();init()}
+(function(){
+  if(sessionStorage.getItem('kajon_ok')===HASH){unlock();return}
+  $('#gf').onsubmit=async e=>{
+    e.preventDefault();
+    const lk=+localStorage.getItem('kajon_lock')||0;
+    if(Date.now()<lk){$('#ge').textContent='অনেকবার ভুল হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।';return}
+    if(await sha($('#gp').value)===HASH){localStorage.removeItem('kajon_fail');sessionStorage.setItem('kajon_ok',HASH);unlock()}
+    else{const n=(+localStorage.getItem('kajon_fail')||0)+1;localStorage.setItem('kajon_fail',n);
+      if(n>=5){localStorage.setItem('kajon_lock',Date.now()+300000);localStorage.setItem('kajon_fail',0);$('#ge').textContent='৫ বার ভুল। ৫ মিনিট পর চেষ্টা করুন।'}
+      else $('#ge').textContent='পাসওয়ার্ড ভুল।';
+      $('#gp').value=''}
+  };
+})();
 </script>
 </body>
 </html>
