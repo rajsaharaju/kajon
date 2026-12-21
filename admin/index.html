@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>KajOn Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0B2E3A;--ink2:#113846;--ink3:#0A2631;--line:#2B5564;--gold:#FFB400;--paper:#F4F7F6;--mute:#B9CECB;--ok:#5BD18A;--bad:#FF7A6B}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Noto Sans Bengali",system-ui,sans-serif;background:var(--ink);color:var(--paper);font-size:16px;line-height:1.6}
+header{position:sticky;top:0;z-index:5;background:var(--ink3);border-bottom:1px solid var(--line)}
+header .in{max-width:1000px;margin:0 auto;padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.logo{font-weight:700;font-size:21px;display:flex;gap:9px;align-items:center}.logo i{width:11px;height:11px;border-radius:50%;background:var(--gold)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--gold);color:var(--ink);font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;color:var(--paper);border:2px solid var(--line);padding:6px 14px}
+.btn.s{padding:4px 12px;font-size:14px}
+.btn.d{background:transparent;color:var(--bad);border:2px solid var(--bad);padding:3px 11px;font-size:14px}
+.tabs{max-width:1000px;margin:0 auto;padding:0 18px;display:flex;gap:4px;overflow-x:auto}
+.tabs button{background:none;border:0;color:var(--mute);font:inherit;font-weight:600;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--paper);border-color:var(--gold)}
+main{max-width:1000px;margin:0 auto;padding:24px 18px 80px}
+h2{font-size:24px;margin-bottom:6px}.sub{color:var(--mute);margin-bottom:20px}
+.box{background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+label{display:grid;gap:4px;font-weight:600;font-size:14px;color:var(--mute)}
+input,select,textarea{font:inherit;color:var(--paper);background:var(--ink);border:2px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{min-height:76px;resize:vertical}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.chk{display:flex;gap:10px;align-items:center;color:var(--paper)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.msg{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--paper);color:var(--ink);font-weight:700;padding:10px 20px;border-radius:10px;z-index:9;max-width:92vw}
+.msg.err{background:var(--bad)}
+.warn{border:1px solid var(--gold);border-radius:10px;padding:10px 14px;color:var(--mute);margin-bottom:16px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+.stat{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px}.stat b{color:var(--gold);font-size:22px;display:block}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div class="logo"><i></i>KajOn Admin</div>
+    <div class="acts">
+      <button class="btn g" id="bPrev">প্রিভিউ</button>
+      <button class="btn g" id="bDl">data.json ডাউনলোড</button>
+      <button class="btn" id="bPub">সাইটে Publish করুন</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"></main>
+<div class="msg hide" id="msg"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICONS=['doc','box','camera','form','check','more'];
+const ICONN={doc:'ডকুমেন্ট',box:'পণ্য',camera:'ক্যামেরা',form:'ফরম',check:'যাচাই',more:'অন্যান্য'};
+
+/* ---- কোন ট্যাবে কোন ঘর ---- */
+const SCHEMA={
+ settings:{label:'সেটিংস',sub:'WhatsApp, Facebook ও সার্ভিস এলাকা',type:'obj',fields:[
+  ['whatsapp','WhatsApp নম্বর (88 দিয়ে, যেমন 8801303352035)'],['facebook','Facebook পেজের লিংক'],
+  ['cities','সার্ভিস এলাকা (কমা দিয়ে লিখুন)'],['announce','পেজের উপরের ঘোষণা (খালি রাখলে দেখাবে না)']]},
+ hero:{label:'হিরো',sub:'পেজের একদম উপরের লেখা',type:'obj',fields:[
+  ['line1','প্রথম লাইন'],['hl1','হলুদ ব্লক ১'],['hl2','হলুদ ব্লক ২'],['sub','ছোট বর্ণনা','area']]},
+ services:{label:'সার্ভিস',sub:'যে কাজগুলো করেন। দাম ঘর ফাঁকা রাখলে দাম দেখাবে না।',type:'list',item:{icon:'ICON',title:'নতুন সার্ভিস',desc:'',price:'',on:true},
+  fields:[['icon','আইকন','icon'],['title','সার্ভিসের নাম'],['desc','বর্ণনা','area'],['price','দাম (ঐচ্ছিক, যেমন: ৳৩০০ থেকে)'],['on','পেজে দেখান','chk']],name:'title'},
+ steps:{label:'ধাপ',sub:'কাজ কীভাবে হয়',type:'list',item:{title:'নতুন ধাপ',desc:''},fields:[['title','ধাপের নাম'],['desc','বর্ণনা']],name:'title'},
+ testimonials:{label:'রিভিউ',sub:'গ্রাহকের অনুমতি নিয়ে দিন। একটিও না থাকলে এই অংশ পেজে দেখাবে না।',type:'list',item:{name:'',place:'',text:''},
+  fields:[['name','গ্রাহকের নাম'],['place','জায়গা বা পেশা'],['text','রিভিউ','area']],name:'name'},
+ faq:{label:'প্রশ্নোত্তর',sub:'গ্রাহকের সাধারণ প্রশ্ন',type:'list',item:{q:'',a:''},fields:[['q','প্রশ্ন'],['a','উত্তর','area']],name:'q'}
+};
+const TABS=[...Object.keys(SCHEMA),'tasks','github'];
+const LABEL={tasks:'কাজের লগ',github:'GitHub সংযোগ'};
+let D=null,tab='settings';
+
+const store={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+function toast(t,err){const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'');setTimeout(()=>m.classList.add('hide'),3800)}
+
+async function init(){
+  D=store.get('kajon_draft',null);
+  if(!D){try{const r=await fetch('../data.json?'+Date.now());D=await r.json()}catch(e){D={settings:{},hero:{},services:[],steps:[],testimonials:[],faq:[]}}}
+  drawTabs();draw();
+}
+function save(){store.set('kajon_draft',D)}
+function drawTabs(){
+  $('#tabs').innerHTML=TABS.map(t=>'<button data-t="'+t+'" class="'+(t===tab?'on':'')+'">'+esc(SCHEMA[t]?SCHEMA[t].label:LABEL[t])+'</button>').join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawTabs();draw()});
+}
+function field(f,val,path){
+  const [k,lab,type]=f;const id='data-p="'+path+'.'+k+'"';
+  if(type==='area')return '<label>'+esc(lab)+'<textarea '+id+'>'+esc(val)+'</textarea></label>';
+  if(type==='chk')return '<label class="chk"><input type="checkbox" '+id+(val!==false?' checked':'')+'>'+esc(lab)+'</label>';
+  if(type==='icon')return '<label>'+esc(lab)+'<select '+id+'>'+ICONS.map(i=>'<option value="'+i+'"'+(i===val?' selected':'')+'>'+ICONN[i]+'</option>').join('')+'</select></label>';
+  return '<label>'+esc(lab)+'<input '+id+' value="'+esc(val)+'"></label>';
+}
+function draw(){
+  const m=$('#main');
+  if(tab==='tasks')return drawTasks(m);
+  if(tab==='github')return drawGh(m);
+  const sc=SCHEMA[tab];let h='<h2>'+esc(sc.label)+'</h2><p class="sub">'+esc(sc.sub)+'</p>';
+  if(sc.type==='obj'){
+    h+='<div class="box"><div class="row">'+sc.fields.map(f=>field(f,(D[tab]||{})[f[0]],tab)).join('')+'</div></div>';
+  }else{
+    const arr=D[tab]=D[tab]||[];
+    h+=arr.map((it,i)=>'<div class="box"><div class="top"><b>'+(i+1)+'. '+esc(it[sc.name]||'(নাম নেই)')+'</b><span><button class="btn g s" data-mv="'+i+'|-1">↑</button> <button class="btn g s" data-mv="'+i+'|1">↓</button> <button class="btn d" data-rm="'+i+'">মুছুন</button></span></div><div class="row">'+sc.fields.map(f=>field(f,it[f[0]],tab+'.'+i)).join('')+'</div></div>').join('');
+    h+='<button class="btn" id="add">+ নতুন যোগ করুন</button>';
+  }
+  m.innerHTML=h;
+  m.querySelectorAll('[data-p]').forEach(el=>{el.oninput=el.onchange=()=>{
+    const p=el.dataset.p.split('.');const v=el.type==='checkbox'?el.checked:el.value;
+    if(p.length===2)(D[p[0]]=D[p[0]]||{})[p[1]]=v;else D[p[0]][+p[1]][p[2]]=v;save()}});
+  const add=$('#add');if(add)add.onclick=()=>{const it=JSON.parse(JSON.stringify(sc.item));if(it.icon==='ICON')it.icon='more';D[tab].push(it);save();draw()};
+  m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(confirm('মুছে ফেলবেন?')){D[tab].splice(+b.dataset.rm,1);save();draw()}});
+  m.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.mv.split('|').map(Number);const j=i+d,a=D[tab];if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();draw()});
+}
+
+/* ---- কাজের লগ (শুধু এই ব্রাউজারে, GitHub-এ যায় না) ---- */
+const ST=['নতুন','চলছে','সম্পন্ন','বাতিল'];
+function drawTasks(m){
+  const T=store.get('kajon_tasks',[]);
+  const done=T.filter(t=>t.status==='সম্পন্ন'),sum=done.reduce((a,t)=>a+(+t.amount||0),0);
+  m.innerHTML='<h2>কাজের লগ</h2><p class="sub">কোন কাজ কার, কত টাকা, কী অবস্থা।</p>'+
+  '<div class="warn">এই লগ শুধু এই ব্রাউজারে সংরক্ষিত থাকে। GitHub বা ওয়েবসাইটে যায় না, তাই গ্রাহকের তথ্য নিরাপদ। নিয়মিত CSV ডাউনলোড করে রাখুন।</div>'+
+  '<div class="stat"><div><b>'+T.length+'</b>মোট কাজ</div><div><b>'+done.length+'</b>সম্পন্ন</div><div><b>৳'+sum.toLocaleString('en-US')+'</b>সম্পন্ন কাজের টাকা</div></div>'+
+  '<div class="box"><div class="row"><label>গ্রাহকের নাম<input id="tn"></label><label>মোবাইল<input id="tp"></label><label>কাজ<input id="tt"></label><label>শহর<input id="tc" value="ঢাকা"></label><label>টাকা<input id="ta" type="number"></label><label>প্রতিনিধি<input id="tr"></label></div><br><button class="btn" id="tadd">কাজ যোগ করুন</button> <button class="btn g" id="tcsv">CSV ডাউনলোড</button></div>'+
+  '<div class="box tw"><table><tr><th>তারিখ</th><th>গ্রাহক</th><th>কাজ</th><th>টাকা</th><th>প্রতিনিধি</th><th>অবস্থা</th><th></th></tr>'+
+  T.map((t,i)=>'<tr><td>'+esc(t.date)+'</td><td>'+esc(t.name)+'<br><small>'+esc(t.phone)+'</small></td><td>'+esc(t.task)+'<br><small>'+esc(t.city)+'</small></td><td>'+esc(t.amount)+'</td><td>'+esc(t.rep)+'</td><td><select data-s="'+i+'">'+ST.map(s=>'<option'+(s===t.status?' selected':'')+'>'+s+'</option>').join('')+'</select></td><td><button class="btn d" data-x="'+i+'">✕</button></td></tr>').reverse().join('')+'</table></div>';
+  $('#tadd').onclick=()=>{const n=$('#tn').value.trim(),t=$('#tt').value.trim();if(!n||!t){toast('নাম ও কাজ লিখুন',1);return}
+    T.push({date:new Date().toLocaleDateString('en-GB'),name:n,phone:$('#tp').value,task:t,city:$('#tc').value,amount:$('#ta').value,rep:$('#tr').value,status:'নতুন'});store.set('kajon_tasks',T);drawTasks(m)};
+  m.querySelectorAll('[data-s]').forEach(s=>s.onchange=()=>{T[+s.dataset.s].status=s.value;store.set('kajon_tasks',T);drawTasks(m)});
+  m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('এই কাজ মুছবেন?')){T.splice(+b.dataset.x,1);store.set('kajon_tasks',T);drawTasks(m)}});
+  $('#tcsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const csv='\ufeff'+['date,name,phone,task,city,amount,rep,status',...T.map(t=>['date','name','phone','task','city','amount','rep','status'].map(k=>q(t[k])).join(','))].join('\n');
+    dl('kajon-tasks.csv',csv,'text/csv')};
+}
+
+/* ---- GitHub সংযোগ ---- */
+function drawGh(m){
+  const g=store.get('kajon_gh',{branch:'main'});
+  m.innerHTML='<h2>GitHub সংযোগ</h2><p class="sub">এখানে একবার তথ্য দিলে "Publish" চাপলেই আপনার ওয়েবসাইট আপডেট হবে।</p>'+
+  '<div class="box"><div class="row"><label>GitHub username<input id="go" value="'+esc(g.owner||'')+'"></label><label>Repository-র নাম<input id="gr" value="'+esc(g.repo||'')+'"></label><label>Branch<input id="gb" value="'+esc(g.branch||'main')+'"></label><label>Access token<input id="gt" type="password" value="'+esc(g.token||'')+'" autocomplete="off"></label></div><br><button class="btn" id="gs">সংরক্ষণ করুন</button></div>'+
+  '<div class="warn">Token শুধু এই ব্রাউজারে থাকে। শুধু নিজের কম্পিউটার বা ফোনে ব্যবহার করুন। Token বানানোর নিয়ম README ফাইলে আছে (fine-grained token, শুধু এই repository, Contents: Read and write)।</div>';
+  $('#gs').onclick=()=>{store.set('kajon_gh',{owner:$('#go').value.trim(),repo:$('#gr').value.trim(),branch:$('#gb').value.trim()||'main',token:$('#gt').value.trim()});toast('সংরক্ষিত হয়েছে')};
+}
+
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+$('#bDl').onclick=()=>dl('data.json',JSON.stringify(D,null,2),'application/json');
+$('#bPrev').onclick=()=>{save();window.open('../index.html?preview=1','_blank')};
+$('#bPub').onclick=async()=>{
+  const g=store.get('kajon_gh',{});
+  if(!g.owner||!g.repo||!g.token){toast('আগে "GitHub সংযোগ" ট্যাবে তথ্য দিন',1);tab='github';drawTabs();draw();return}
+  const url='https://api.github.com/repos/'+g.owner+'/'+g.repo+'/contents/data.json';
+  const h={Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json'};
+  try{
+    toast('Publish হচ্ছে...');
+    const r=await fetch(url+'?ref='+encodeURIComponent(g.branch||'main'),{headers:h});
+    const body={message:'Update site content from admin',content:btoa(unescape(encodeURIComponent(JSON.stringify(D,null,2)))),branch:g.branch||'main'};
+    if(r.ok)body.sha=(await r.json()).sha;
+    const p=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify(body)});
+    if(!p.ok){const e=await p.json().catch(()=>({}));throw new Error(e.message||p.status)}
+    toast('Publish হয়েছে। ১-২ মিনিটে সাইটে দেখা যাবে।');
+  }catch(e){toast('Publish হয়নি: '+e.message,1)}
+};
+init();
+</script>
+</body>
+</html>
